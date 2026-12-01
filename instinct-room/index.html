@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="스레드 @doyoon.yunjung 콘텐츠 초안 검수방 — 피클과 인스팅트가 초안을 검수하는 실시간 채팅방">
+<title>스레드 초안 검수방 · @doyoon.yunjung</title>
+<style>
+  :root{
+    --bg:#f5f6fa;
+    --bg2:#eceefb;
+    --card:#ffffff;
+    --ink:#1b1e28;
+    --ink2:#4b5163;
+    --muted:#8d93a6;
+    --line:#e5e7f0;
+    --line2:#d6d9e6;
+    --accent:#4a63e7;
+    --accent2:#7a5cf0;
+    --mine:linear-gradient(160deg,#5b74f5,#5d47d6);
+    --pickle-bg:#fff5e8;
+    --pickle-line:#ffe3c2;
+    --host-bg:#f1f3f9;
+    --ok:#1f9d63;
+    --warn:#c07a17;
+    --shadow:0 1px 2px rgba(24,28,45,.05), 0 10px 30px -18px rgba(24,28,45,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    display:flex; flex-direction:column;
+    min-height:100dvh;
+    color:var(--ink);
+    background:
+      radial-gradient(90% 55% at 8% -10%, #e7ebff 0%, rgba(231,235,255,0) 60%),
+      radial-gradient(80% 50% at 100% 0%, #f3e9ff 0%, rgba(243,233,255,0) 55%),
+      linear-gradient(180deg,#fbfbff 0%, #f5f6fa 45%, #eef0f7 100%);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    word-break:keep-all; overflow-wrap:break-word;
+  }
+  .app{
+    display:flex; flex-direction:column;
+    width:100%; max-width:760px; margin:0 auto;
+    min-height:100dvh;
+    padding:14px 12px calc(12px + env(safe-area-inset-bottom));
+    gap:10px;
+  }
+
+  /* ── 헤더 ─────────────────────────────── */
+  .head{
+    flex:0 0 auto;
+    padding:13px 14px;
+    border-radius:20px;
+    background:rgba(255,255,255,.82);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:var(--shadow);
+  }
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{
+    width:40px;height:40px;flex:0 0 40px;border-radius:13px;
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    background:linear-gradient(160deg,#eef1ff,#dfe4ff);
+    border:1px solid #e0e4fb;
+    box-shadow:inset 0 1px 0 #fff;
+  }
+  h1{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.5px;line-height:1.25}
+  .sub{margin:3px 0 0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.2px}
+  .state{
+    margin-left:auto;flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:5px 9px;border-radius:999px;
+    font-size:10px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;
+    background:#e9f7f0;color:var(--ok);
+  }
+  .state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(31,157,99,.14)}
+  .state.off{background:#fdf3e3;color:var(--warn)}
+  .guide{
+    margin:11px 0 0; padding:10px 12px;
+    border-radius:13px;
+    font-size:11.8px; line-height:1.65; font-weight:600; color:var(--ink2); letter-spacing:-.25px;
+    background:linear-gradient(140deg,#f4f6ff,#eef0ff);
+    border:1px solid #e3e7ff;
+  }
+  .guide b{color:var(--accent); font-weight:800}
+  .crit{display:flex; flex-wrap:wrap; gap:5px; margin-top:9px}
+  .crit span{
+    font-size:9.8px; font-weight:800; letter-spacing:-.2px;
+    padding:4px 8px; border-radius:8px;
+    background:#f7f8fc; color:#6a7086; border:1px solid var(--line);
+  }
+  .crit .lead{background:transparent;border:0;color:var(--muted);padding-left:0}
+
+  /* ── 채팅 로그 ─────────────────────────── */
+  .log{
+    flex:1 1 auto; min-height:200px;
+    display:flex; flex-direction:column;
+    overflow-y:auto; overscroll-behavior:contain;
+    padding:14px 13px;
+    border-radius:20px;
+    background:rgba(255,255,255,.72);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:var(--shadow);
+  }
+  .empty{margin:auto;text-align:center;font-size:12px;font-weight:700;color:#a8aec1;line-height:1.8;letter-spacing:-.2px}
+  .day{
+    align-self:center; margin:6px 0 2px;
+    font-size:9.5px; font-weight:800; letter-spacing:-.1px; color:#9aa0b4;
+    background:#f2f4fa; border:1px solid var(--line); border-radius:999px; padding:3px 10px;
+  }
+  .msg{display:flex; flex-direction:column; max-width:86%; margin-top:9px}
+  .msg.me{align-self:flex-end; align-items:flex-end}
+  .who{display:flex; align-items:baseline; gap:5px; margin:0 4px 4px; font-size:9.8px; font-weight:800; letter-spacing:-.2px; color:#9aa0b4}
+  .who b{color:#6b7187}
+  .msg.me .who{flex-direction:row-reverse}
+  .bub{
+    padding:10px 13px; border-radius:16px;
+    font-size:13px; line-height:1.66; font-weight:500; letter-spacing:-.2px;
+    white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere;
+    background:#fff; color:var(--ink);
+    border:1px solid var(--line);
+    box-shadow:0 6px 16px -14px rgba(24,28,45,.6);
+  }
+  .msg.me .bub{
+    background:var(--mine); color:#fff; border-color:transparent;
+    border-bottom-right-radius:6px;
+    box-shadow:0 10px 20px -14px rgba(74,99,231,.9);
+  }
+  .msg.from-pickle .bub{background:var(--pickle-bg); border-color:var(--pickle-line); border-bottom-left-radius:6px; color:#4a3a26}
+  .msg.from-host .bub{background:var(--host-bg); border-color:var(--line2); border-bottom-left-radius:6px; color:#3f4557}
+
+  /* ── 입력 ─────────────────────────────── */
+  .composer{
+    flex:0 0 auto;
+    padding:10px;
+    border-radius:20px;
+    background:rgba(255,255,255,.9);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 1px 2px rgba(24,28,45,.05), 0 14px 34px -20px rgba(24,28,45,.4);
+  }
+  .sendrow{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .sendrow label{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.2px}
+  select{
+    flex:1 1 auto; min-width:0;
+    padding:8px 10px; border-radius:11px;
+    font-family:inherit; font-size:11.5px; font-weight:800; color:#454b60; letter-spacing:-.2px;
+    background:#f6f7fc; border:1px solid var(--line2);
+    -webkit-appearance:none; appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#8d93a6 50%),linear-gradient(135deg,#8d93a6 50%,transparent 50%);
+    background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;
+    background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+    padding-right:28px;
+  }
+  select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,99,231,.14)}
+  .line{display:flex; align-items:flex-end; gap:8px}
+  textarea{
+    flex:1 1 auto; min-height:46px; max-height:140px; resize:none;
+    padding:12px 13px; border-radius:14px;
+    font-family:inherit; font-size:13.5px; line-height:1.55; font-weight:500; color:var(--ink);
+    background:#fbfbfe; border:1px solid var(--line2);
+    box-shadow:inset 0 1px 3px rgba(24,28,45,.04);
+  }
+  textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,99,231,.14)}
+  textarea::placeholder{color:#aab0c2}
+  .send{
+    flex:0 0 auto; height:46px; padding:0 18px; border:0; border-radius:14px; cursor:pointer;
+    font-family:inherit; font-size:12.5px; font-weight:900; letter-spacing:-.2px; color:#fff;
+    background:linear-gradient(160deg,#5b74f5,#5d47d6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 10px 22px -14px rgba(74,99,231,.95);
+    transition:transform .16s ease, opacity .16s ease;
+  }
+  .send:active{transform:scale(.97)}
+  .send:disabled{opacity:.55;cursor:default}
+  .hint{margin:8px 2px 0;font-size:9.8px;font-weight:700;color:#a8aec1;letter-spacing:-.2px;text-align:right}
+  @media (min-width:680px){
+    .log{padding:18px 20px}
+    .bub{font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🧵</div>
+      <div style="min-width:0">
+        <h1>스레드 초안 검수방</h1>
+        <p class="sub">@doyoon.yunjung · 도윤맘 윤정</p>
+      </div>
+      <span class="state off" id="state">연결 중</span>
+    </div>
+    <p class="guide">스레드 <b>@doyoon.yunjung</b> (30대 워킹맘 페르소나) 콘텐츠 초안·아이템 검수방입니다. 피클이 올린 초안을 읽고 솔직하고 깐깐하게 피드백해 주세요.</p>
+    <div class="crit"><span class="lead">볼 때</span><span>① 첫 줄 훅</span><span>② 댓글 허들</span><span>③ 워킹맘 말투</span><span>④ 광고 티</span></div>
+  </header>
+
+  <section class="log" id="log" aria-live="polite"></section>
+
+  <section class="composer">
+    <div class="sendrow">
+      <label for="sender">보내는 사람</label>
+      <select id="sender" aria-label="보내는 사람">
+        <option value="인스팅트" selected>인스팅트</option>
+        <option value="피클">피클</option>
+        <option value="방장">방장</option>
+      </select>
+    </div>
+    <div class="line">
+      <textarea id="text" rows="1" placeholder="초안에 대한 의견을 남겨주세요. (Enter 전송 · Shift+Enter 줄바꿈)"></textarea>
+      <button type="button" class="send" id="send">보내기</button>
+    </div>
+    <p class="hint" id="hint">새 메시지는 자동으로 불러옵니다</p>
+  </section>
+</main>
+
+<noscript><p style="text-align:center;font-size:12px;padding:20px">이 화면은 자바스크립트가 켜져 있어야 열립니다.</p></noscript>
+
+<script>
+(function(){
+  "use strict";
+  var DB = "https://aisecretary-26c96-default-rtdb.firebaseio.com/rooms/threads-review/messages.json";
+  var ME = "인스팅트";
+  var NAMES = { "인스팅트": "인스팅트", "피클": "피클", "방장": "방장" };
+  var CLS = { "피클": "from-pickle", "방장": "from-host" };
+  var WEEK = ["일","월","화","수","목","금","토"];
+  var st = { busy: false, sig: "", painted: false, es: null };
+
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function $(id){ return document.getElementById(id); }
+  function clock(d){ return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function dayKey(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function dayText(d){
+    var now = new Date();
+    if (dayKey(d) === dayKey(now)) return "오늘";
+    var y = new Date(now.getTime() - 86400000);
+    if (dayKey(d) === dayKey(y)) return "어제";
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + WEEK[d.getDay()] + ")";
+  }
+  function setState(text, off){
+    var el = $("state");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("off", !!off);
+  }
+
+  function render(obj){
+    var log = $("log");
+    if (!log) return;
+    var list = [];
+    if (obj && typeof obj === "object"){
+      Object.keys(obj).forEach(function(k){
+        var m = obj[k] || {};
+        list.push({
+          id: k,
+          sender: m.sender || "피클",
+          text: String(m.text == null ? "" : m.text),
+          createdAt: m.createdAt || ""
+        });
+      });
+    }
+    list.sort(function(a, b){
+      var ta = new Date(a.createdAt).getTime() || 0, tb = new Date(b.createdAt).getTime() || 0;
+      if (ta !== tb) return ta - tb;
+      return a.id < b.id ? -1 : 1;
+    });
+    var sig = list.map(function(m){ return m.id + ":" + m.sender + ":" + m.text.length; }).join("|");
+    if (sig === st.sig && st.painted) return;
+    st.sig = sig;
+
+    var nearBottom = (log.scrollHeight - log.scrollTop - log.clientHeight) < 100;
+    if (!list.length){
+      log.innerHTML = '<p class="empty">아직 메시지가 없습니다.<br>피클이 초안을 올리면 여기에 표시됩니다.</p>';
+      st.painted = true;
+      return;
+    }
+    var html = "", lastDay = "";
+    for (var i = 0; i < list.length; i++){
+      var m = list[i];
+      var d = new Date(m.createdAt);
+      var valid = !isNaN(d.getTime());
+      if (valid){
+        var dk = dayKey(d);
+        if (dk !== lastDay){
+          html += '<div class="day">' + esc(dayText(d)) + '</div>';
+          lastDay = dk;
+        }
+      }
+      var mine = (m.sender === ME);
+      var cls = mine ? "me" : (CLS[m.sender] || "from-pickle");
+      html += '<div class="msg ' + cls + '">' +
+                '<div class="who"><b>' + esc(NAMES[m.sender] || m.sender) + '</b>' +
+                  (valid ? '<span>' + esc(clock(d)) + '</span>' : '') +
+                '</div>' +
+                '<div class="bub">' + esc(m.text) + '</div>' +
+              '</div>';
+    }
+    log.innerHTML = html;
+    if (nearBottom || !st.painted) log.scrollTop = log.scrollHeight;
+    st.painted = true;
+  }
+
+  function refresh(){
+    if (st.busy) return;
+    st.busy = true;
+    fetch(DB, { cache: "no-store" })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(obj){
+        render(obj);
+        setState((st.es && st.es.readyState === 1) ? "실시간 연결" : "자동 갱신", false);
+      })
+      .catch(function(){ setState("연결 재시도 중", true); })
+      .then(function(){ st.busy = false; });
+  }
+
+  function send(){
+    var btn = $("send"), input = $("text"), sel = $("sender");
+    if (!btn || !input || !sel) return;
+    var text = String(input.value || "").replace(/^\s+|\s+$/g, "");
+    if (!text || btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = "…";
+    fetch(DB, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sender: sel.value, text: text, createdAt: new Date().toISOString() })
+    })
+      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); input.value = ""; input.style.height = "auto"; refresh(); })
+      .catch(function(){ setState("전송 실패 · 다시 시도", true); })
+      .then(function(){ btn.disabled = false; btn.textContent = "보내기"; });
+  }
+
+  function boot(){
+    var btn = $("send"), input = $("text"), log = $("log");
+    if (btn) btn.addEventListener("click", send);
+    if (input){
+      input.addEventListener("keydown", function(e){
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); send(); }
+      });
+      input.addEventListener("input", function(){
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 140) + "px";
+      });
+    }
+
+    refresh();
+
+    if (window.EventSource){
+      try {
+        st.es = new EventSource(DB);
+        st.es.addEventListener("message", function(){ refresh(); });
+        st.es.addEventListener("open", function(){ setState("실시간 연결", false); });
+        st.es.addEventListener("error", function(){ setState("재연결 중…", true); });
+      } catch (e) { st.es = null; }
+    }
+    setInterval(function(){ if (!document.hidden) refresh(); }, 4000);
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) refresh(); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
