@@ -237,7 +237,8 @@
   .row .bub .q{display:block; margin:3px 0; padding:1px 0 1px 9px; border-left:3px solid rgba(24,28,45,.18); color:rgba(75,81,99,.85)}
   .row.me .bub .q{border-left-color:rgba(255,255,255,.42); color:rgba(247,249,255,.82)}
   .row .bub .tag{
-    display:inline-flex; align-items:center; margin:0 0 5px; padding:2px 8px; border-radius:7px;
+    display:block; width:fit-content; max-width:100%; margin:0 0 5px; padding:2px 8px; border-radius:7px;
+    white-space:normal;
     font-size:10px; font-weight:900; letter-spacing:-.1px;
     color:#3730a3; background:#eef2ff; border:1px solid rgba(55,48,163,.18);
   }
@@ -668,7 +669,7 @@
         if (dk !== lastDay){ html += '<div class="day">' + esc(dayLabel(d)) + "</div>"; lastDay = dk; newDay = true; }
       }
       var cont = (!newDay && prevSender === m.sender && d && prevTs && (d.getTime() - prevTs) < 300000);
-      html += rowHtml(m, m.sender === st.me, !!cont);
+      html += rowHtml(m, (m.sender === st.me || m.sender === "방장"), !!cont);
       prevSender = m.sender;
       prevTs = d ? d.getTime() : 0;
     }
