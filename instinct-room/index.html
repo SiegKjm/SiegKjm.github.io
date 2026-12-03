@@ -366,9 +366,9 @@
   var TAG_WARN = { "공지":1, "알림":1, "중요":1, "긴급":1, "주의":1, "마감":1, "안내":1, "요청":1, "확인":1 };
   var TAG_OK = { "확정":1, "결정":1, "완료":1, "승인":1, "배포":1, "반영":1, "오케이":1, "적용":1 };
   var TYPES = [
-    { re: /^(초안|수정본|수정|원고|버전|v\d)/, cls: "t-draft" },
-    { re: /^(결산|요약|리포트|보고|정리)/, cls: "t-summary" },
-    { re: /^(공지|확정|결정|중요|긴급|마감|완료|알림|승인)/, cls: "t-notice" }
+    { re: /초안|수정본|수정|원고|버전|v\d/, cls: "t-draft" },
+    { re: /결산|요약|리포트|보고|정리/, cls: "t-summary" },
+    { re: /공지|확정|결정|중요|긴급|마감|완료|알림|승인/, cls: "t-notice" }
   ];
   var PIN_TAGS = { "확정":1, "결산":1, "공지":1, "결정":1, "마감":1, "완료":1, "긴급":1, "중요":1 };
   var st = {
@@ -440,7 +440,7 @@
     return cls;
   }
   function typeOf(tag){
-    var head = String(tag).split(/[\s|·:\-]/)[0];
+    var head = String(tag);
     for (var i = 0; i < TYPES.length; i++) if (TYPES[i].re.test(head)) return TYPES[i].cls;
     return "";
   }
