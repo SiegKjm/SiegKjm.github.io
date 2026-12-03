@@ -444,6 +444,15 @@
     for (var i = 0; i < TYPES.length; i++) if (TYPES[i].re.test(head)) return TYPES[i].cls;
     return "";
   }
+  function typeLine(text){
+    var line = String(text).split("\n")[0].replace(/^\s+|\s+$/g, "");
+    if (!line || line.length > 48) return "";
+    if (/[.!?…]$/.test(line)) return "";
+    if (/초안|수정본|리라이팅|카피안/.test(line)) return "t-draft";
+    if (/결산|요약|리포트|보고/.test(line)) return "t-summary";
+    if (/공지|확정|긴급|마감|점검/.test(line)) return "t-notice";
+    return "";
+  }
   function linkify(s){
     var re = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/g;
     return s.replace(re, function(u){
@@ -470,6 +479,9 @@
       out += '<span class="tag' + tagCls(head[1]) + '">' + esc(head[1]) + "</span>";
       type = typeOf(head[1]);
       text = text.slice(head[0].length);
+      if (!type) type = typeLine(text);
+    } else {
+      type = typeLine(text);
     }
     var lines = text.split(/\r?\n/), html = "", para = [], i = 0;
     function flush(){ if (para.length){ html += inline(esc(para.join("\n"))); para = []; } }
