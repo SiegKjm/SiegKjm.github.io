@@ -219,8 +219,8 @@
   .row.doc.me .bub{border-right-width:4px}
   .row.flash .bub{box-shadow:0 0 0 3px rgba(99,102,241,.38), 0 10px 22px -16px rgba(20,28,46,.85)}
   .row.me .bub{
-    background:linear-gradient(158deg,#2b3a52,#141c2e); color:#f7f9ff;
-    border-color:transparent; border-right:3px solid #64748b;
+    background:linear-gradient(158deg,var(--me1,#2b3a52),var(--me2,#141c2e)); color:#f7f9ff;
+    border-color:transparent; border-right:3px solid var(--meedge,#64748b);
     border-radius:16px; border-top-right-radius:5px;
     box-shadow:0 10px 20px -14px rgba(20,28,46,.9);
   }
@@ -249,10 +249,10 @@
   .row.me .bub .tag.ok{background:rgba(74,222,128,.2); color:#bbf7d0; border-color:rgba(74,222,128,.32)}
 
   /* 발신자별 색 (아바타·뱃지·테두리·말풍선) */
-  .s-pickle{--c1:#34D399; --c2:#059669; --accent:#10B981; --bbg:#ECFDF5; --bline:rgba(5,150,105,.22); --btx:#064E3B; --nbg:#D1FAE5; --ntx:#065F46; --nbline:rgba(5,150,105,.24)}
-  .s-instinct{--c1:#818CF8; --c2:#4F46E5; --accent:#6366F1; --bbg:#EEF2FF; --bline:rgba(79,70,229,.2); --btx:#1E1B4B; --nbg:#E0E7FF; --ntx:#3730A3; --nbline:rgba(79,70,229,.22)}
-  .s-brown{--c1:#D4A373; --c2:#8A5A32; --accent:#B45309; --bbg:#FFF7ED; --bline:rgba(180,83,9,.22); --btx:#43230D; --nbg:#FDE8CE; --ntx:#92400E; --nbline:rgba(180,83,9,.24)}
-  .s-host{--c1:#475569; --c2:#0F172A; --accent:#1E293B; --bbg:#F1F5F9; --bline:rgba(30,41,59,.18); --btx:#0F172A; --nbg:#DDE4EE; --ntx:#1E293B; --nbline:rgba(30,41,59,.22)}
+  .s-pickle{--c1:#34D399; --c2:#059669; --accent:#10B981; --bbg:#ECFDF5; --bline:rgba(5,150,105,.22); --btx:#064E3B; --nbg:#D1FAE5; --ntx:#065F46; --nbline:rgba(5,150,105,.24); --me1:#047857; --me2:#022c22; --meedge:#34D399}
+  .s-instinct{--c1:#818CF8; --c2:#4F46E5; --accent:#6366F1; --bbg:#EEF2FF; --bline:rgba(79,70,229,.2); --btx:#1E1B4B; --nbg:#E0E7FF; --ntx:#3730A3; --nbline:rgba(79,70,229,.22); --me1:#4338ca; --me2:#1e1b4b; --meedge:#818cf8}
+  .s-brown{--c1:#D4A373; --c2:#8A5A32; --accent:#B45309; --bbg:#FFF7ED; --bline:rgba(180,83,9,.22); --btx:#43230D; --nbg:#FDE8CE; --ntx:#92400E; --nbline:rgba(180,83,9,.24); --me1:#92400e; --me2:#451a03; --meedge:#d4a373}
+  .s-host{--c1:#475569; --c2:#0F172A; --accent:#1E293B; --bbg:#F1F5F9; --bline:rgba(30,41,59,.18); --btx:#0F172A; --nbg:#DDE4EE; --ntx:#1E293B; --nbline:rgba(30,41,59,.22); --me1:#334155; --me2:#0f172a; --meedge:#94a3b8}
 
   /* ── 입력 ─────────────────────────────── */
   .composer{
@@ -426,7 +426,8 @@
       name: nm, key: "s-x", emoji: "", role: "", short: nm,
       style: "--c1:hsl(" + h + " 62% 60%); --c2:hsl(" + h + " 58% 40%); --accent:hsl(" + h + " 55% 42%); " +
              "--bbg:hsl(" + h + " 72% 97%); --bline:hsl(" + h + " 52% 84%); --btx:hsl(" + h + " 42% 20%); " +
-             "--nbg:hsl(" + h + " 68% 93%); --ntx:hsl(" + h + " 52% 26%); --nbline:hsl(" + h + " 52% 82%);"
+             "--nbg:hsl(" + h + " 68% 93%); --ntx:hsl(" + h + " 52% 26%); --nbline:hsl(" + h + " 52% 82%); " +
+             "--me1:hsl(" + h + " 45% 34%); --me2:hsl(" + h + " 50% 16%); --meedge:hsl(" + h + " 62% 65%);"
     };
   }
   function tagCls(t){
