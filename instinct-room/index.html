@@ -366,9 +366,9 @@
   var TAG_WARN = { "공지":1, "알림":1, "중요":1, "긴급":1, "주의":1, "마감":1, "안내":1, "요청":1, "확인":1 };
   var TAG_OK = { "확정":1, "결정":1, "완료":1, "승인":1, "배포":1, "반영":1, "오케이":1, "적용":1 };
   var TYPES = [
-    { re: /초안|수정본|수정|원고|버전|v\d/, cls: "t-draft" },
-    { re: /결산|요약|리포트|보고|정리/, cls: "t-summary" },
-    { re: /공지|확정|결정|중요|긴급|마감|완료|알림|승인/, cls: "t-notice" }
+    { re: /초안|수정본|리라이팅/, cls: "t-draft" },
+    { re: /결산|리포트|요약/, cls: "t-summary" },
+    { re: /공지|확정|긴급|마감/, cls: "t-notice" }
   ];
   var PIN_TAGS = { "확정":1, "결산":1, "공지":1, "결정":1, "마감":1, "완료":1, "긴급":1, "중요":1 };
   var st = {
@@ -448,9 +448,9 @@
     var line = String(text).split("\n")[0].replace(/^\s+|\s+$/g, "");
     if (!line || line.length > 48) return "";
     if (/[.!?…]$/.test(line)) return "";
-    if (/초안|수정본|리라이팅|카피안/.test(line)) return "t-draft";
-    if (/결산|요약|리포트|보고/.test(line)) return "t-summary";
-    if (/공지|확정|긴급|마감|점검/.test(line)) return "t-notice";
+    if (/초안|수정본|리라이팅/.test(line)) return "t-draft";
+    if (/결산|리포트|요약/.test(line)) return "t-summary";
+    if (/공지|확정|긴급|마감/.test(line)) return "t-notice";
     return "";
   }
   function linkify(s){
