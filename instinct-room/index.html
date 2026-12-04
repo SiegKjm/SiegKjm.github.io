@@ -514,6 +514,7 @@
   var WEEK = ["일","월","화","수","목","금","토"];
   /* 6인 캐릭터 아이콘(96×96) — 오르카 아이콘 그림체로 통일, icons/ 아래 정적 파일 */
   var ICON_BASE = "icons/";
+  var ICON_V = "?v=20261204";
   var IDS = {
     "피클": { key: "s-pickle", icon: "pickle", emoji: "🥒", role: "발행·운영" },
     "인스팅트": { key: "s-instinct", icon: "instinct", emoji: "⚡", role: "전략·검수" },
@@ -522,7 +523,7 @@
     "오르카": { key: "s-orca", icon: "orca", emoji: "🐳", role: "조사·분석" },
     "방장": { key: "s-host", icon: "host", emoji: "👑", role: "최종결정" }
   };
-  function iconOf(n){ return n ? ICON_BASE + n + ".png" : ""; }
+  function iconOf(n){ return n ? ICON_BASE + n + ".png" + ICON_V : ""; }
   var ORDER = ["피클", "인스팅트", "브라운", "뿌잉이", "오르카", "방장"];
   var TAG_WARN = { "공지":1, "알림":1, "중요":1, "긴급":1, "주의":1, "마감":1, "안내":1, "요청":1, "확인":1 };
   var TAG_OK = { "확정":1, "결정":1, "완료":1, "승인":1, "배포":1, "반영":1, "오케이":1, "적용":1 };
