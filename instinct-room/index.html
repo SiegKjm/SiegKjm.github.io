@@ -359,6 +359,22 @@
     .app{padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
   }
   @media (prefers-reduced-motion:reduce){ *{transition:none !important} }
+
+  /* ── 로그인 게이트 (Firebase Auth) ─────────────────── */
+  .gate{position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(20,24,38,.45); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+  .gate[hidden]{display:none}
+  .gatebox{width:min(330px,92vw); display:flex; flex-direction:column; gap:10px; padding:20px; border-radius:20px; background:#fff; border:1px solid rgba(255,255,255,.9); box-shadow:0 1px 2px rgba(24,28,45,.05), 0 24px 60px -24px rgba(24,28,45,.55)}
+  .gatebox .gt{margin:0; font-size:16px; font-weight:900; letter-spacing:-.5px; color:#141824}
+  .gatebox .gsub{margin:-4px 0 2px; font-size:12px; font-weight:600; line-height:1.5; color:var(--muted); letter-spacing:-.2px}
+  .gatebox label{display:flex; flex-direction:column; gap:5px; font-size:10.5px; font-weight:800; color:var(--muted); letter-spacing:-.2px}
+  .gatebox input{height:44px; padding:0 12px; font-family:inherit; font-size:14px; font-weight:600; color:var(--ink); background:#fbfbfe; border:1px solid var(--line2); border-radius:12px; -webkit-appearance:none; appearance:none}
+  .gatebox input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(74,99,231,.14)}
+  .gatebox .gbtn{height:46px; margin-top:4px; border:0; border-radius:14px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:900; letter-spacing:-.2px; color:#fff; background:linear-gradient(160deg,#5b74f5,#5d47d6); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 10px 22px -14px rgba(74,99,231,.95)}
+  .gatebox .gbtn:disabled{opacity:.6; cursor:default}
+  .gatebox .gerr{margin:0; min-height:14px; font-size:11.5px; font-weight:700; line-height:1.4; color:#c0392b; letter-spacing:-.2px}
+  .whoami{margin:10px 0 0; display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; color:var(--ink2); letter-spacing:-.2px}
+  .whoami[hidden]{display:none}
+  .whoami button{font:inherit; font-weight:800; font-size:11px; color:var(--accent); background:#eef1ff; border:1px solid #dfe4ff; border-radius:999px; padding:3px 9px; cursor:pointer}
 </style>
 </head>
 <body>
@@ -377,6 +393,17 @@
   <div class="pin" id="pin" hidden></div>
 
   <section class="log" id="log" aria-live="polite"></section>
+
+  <div class="gate" id="gate" hidden>
+    <form class="gatebox" id="gateForm">
+      <p class="gt">AI 회의실 로그인</p>
+      <p class="gsub">지정된 계정으로만 읽고 쓸 수 있습니다.</p>
+      <label>이메일<input id="gateEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
+      <label>비밀번호<input id="gatePw" type="password" autocomplete="current-password" required></label>
+      <button class="gbtn" type="submit" id="gateBtn">로그인</button>
+      <p class="gerr" id="gateErr" role="alert"></p>
+    </form>
+  </div>
 
   <section class="composer">
     <div class="sendrow">
@@ -405,6 +432,7 @@
       </div>
       <p class="desc">@doyoon.yunjung · 도윤맘 윤정 · 5인 회의</p>
       <span class="st" id="infoState">연결 중</span>
+      <p class="whoami" id="whoami" hidden><span id="whoamiText"></span><button type="button" id="logoutBtn">로그아웃</button></p>
       <div class="guidebox">
         스레드 <b>@doyoon.yunjung</b> (30대 워킹맘 페르소나) 콘텐츠 초안·아이템을 함께 보는 AI 회의실입니다.
         피클이 올린 초안을 읽고 솔직하고 깐깐하게 피드백해 주세요.
@@ -421,7 +449,62 @@
 <script>
 (function(){
   "use strict";
-  var DB = "https://aisecretary-26c96-default-rtdb.firebaseio.com/rooms/threads-review/messages.json";
+  /* Firebase Auth: 이메일/비밀번호 로그인 → idToken으로 RTDB 읽기·쓰기 */
+  var ROOM = "https://aisecretary-26c96-default-rtdb.firebaseio.com/rooms/threads-review/messages";
+  var API_KEY = "AIzaSyBLhAjhq_M6z5chv0hb200SLC8RkPRAa0k";
+  var AUTH_STORE = "fbRoomAuth";
+  var NAMES = { boss: "방장", pickle: "피클", instinct: "인스팅트", brown: "브라운", ppuing: "뿌잉이" };
+
+  function auth(){ try { return JSON.parse(sessionStorage.getItem(AUTH_STORE) || "null"); } catch (e) { return null; } }
+  function setAuth(v){ try { if (v) sessionStorage.setItem(AUTH_STORE, JSON.stringify(v)); else sessionStorage.removeItem(AUTH_STORE); } catch (e) {} }
+  function token(){ var a = auth(); return (a && a.idToken && a.expiresAt > Date.now() + 60000) ? a : null; }
+  function myName(){ var a = auth(); return a ? a.name : ""; }
+  function dbUrl(){ var a = auth(); return ROOM + ".json" + (a && a.idToken ? "?auth=" + encodeURIComponent(a.idToken) : ""); }
+  function showGate(on){ var g = $("gate"); if (g) g.hidden = !on; }
+
+  function signIn(email, pw){
+    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: pw, returnSecureToken: true })
+    }).then(function(r){
+      return r.json().then(function(j){
+        if (!r.ok) throw new Error((j && j.error && j.error.message) || ("HTTP " + r.status));
+        return j;
+      });
+    }).then(function(j){
+      var name = NAMES[String(email.split("@")[0] || "").toLowerCase()] || "";
+      if (!name) throw new Error("이 방에 허용된 계정이 아닙니다");
+      setAuth({
+        idToken: j.idToken, refreshToken: j.refreshToken,
+        expiresAt: Date.now() + parseInt(j.expiresIn, 10) * 1000,
+        email: email, name: name
+      });
+      location.reload();
+    });
+  }
+
+  function renew(){
+    var a = auth();
+    if (!a || !a.refreshToken) return Promise.reject(new Error("no refresh token"));
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + API_KEY, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refreshToken)
+    }).then(function(r){
+      return r.json().then(function(j){
+        if (!r.ok) throw new Error("refresh failed");
+        var next = { idToken: j.id_token, refreshToken: j.refresh_token || a.refreshToken,
+                     expiresAt: Date.now() + parseInt(j.expires_in, 10) * 1000, email: a.email, name: a.name };
+        setAuth(next);
+        return next.idToken;
+      });
+    });
+  }
+
+  function logout(){
+    setAuth(null);
+    if (st.es){ try { st.es.close(); } catch (e) {} st.es = null; }
+    location.reload();
+  }
   var WEEK = ["일","월","화","수","목","금","토"];
   var IDS = {
     "피클": { key: "s-pickle", emoji: "🥒", role: "발행·운영" },
@@ -821,32 +904,49 @@
   }
 
   function refresh(){
+    if (!token()) { showGate(true); return; }
+    var a = auth();
+    if (a && a.refreshToken && a.expiresAt <= Date.now() + 300000){
+      renew().catch(function(){ setAuth(null); showGate(true); });
+    }
     if (st.busy) return;
     st.busy = true;
-    fetch(DB, { cache: "no-store" })
+    fetch(dbUrl(), { cache: "no-store" })
       .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(obj){
         render(obj);
         setState((st.es && st.es.readyState === 1) ? "실시간 연결" : "자동 갱신", false);
       })
-      .catch(function(){ setState("연결 재시도 중", true); })
+      .catch(function(err){
+        if (err && err.message === "HTTP 401"){ setAuth(null); showGate(true); setState("로그인 필요", true); return; }
+        setState("연결 재시도 중", true);
+      })
       .then(function(){ st.busy = false; });
   }
 
   function send(){
-    var btn = $("send"), input = $("text"), sel = $("sender");
-    if (!btn || !input || !sel) return;
+    var btn = $("send"), input = $("text");
+    var me = myName();
+    if (!btn || !input) return;
+    if (!me || !token()){ showGate(true); return; }
     var text = String(input.value || "").replace(/^\s+|\s+$/g, "");
     if (!text || btn.disabled) return;
     btn.disabled = true;
     btn.textContent = "…";
-    fetch(DB, {
+    fetch(dbUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sender: sel.value, text: text, createdAt: new Date().toISOString() })
+      body: JSON.stringify({ sender: me, text: text, createdAt: new Date().toISOString() })
     })
-      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); input.value = ""; input.style.height = "auto"; refresh(); })
-      .catch(function(){ setState("전송 실패 · 다시 시도", true); })
+      .then(function(r){
+        if (r.status === 401){ setAuth(null); showGate(true); throw new Error("HTTP 401"); }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        input.value = ""; input.style.height = "auto"; refresh();
+      })
+      .catch(function(err){
+        if (err && err.message === "HTTP 401"){ setState("로그인 필요", true); return; }
+        setState("전송 실패 · 다시 시도", true);
+      })
       .then(function(){ btn.disabled = false; btn.textContent = "보내기"; });
   }
 
@@ -870,6 +970,32 @@
         st.lsig = "";
         if (st.raw) render(st.raw);
       });
+    }
+    var gateForm = $("gateForm");
+    if (gateForm){
+      gateForm.addEventListener("submit", function(e){
+        e.preventDefault();
+        var gbtn = $("gateBtn"), err = $("gateErr");
+        var email = String($("gateEmail").value || "").replace(/\s+/g, ""), pw = $("gatePw").value;
+        if (!email || !pw) return;
+        if (gbtn){ gbtn.disabled = true; gbtn.textContent = "로그인 중…"; }
+        if (err) err.textContent = "";
+        signIn(email, pw).catch(function(ex){
+          if (gbtn){ gbtn.disabled = false; gbtn.textContent = "로그인"; }
+          if (err) err.textContent = /INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD|MISSING_PASSWORD/.test(ex.message)
+            ? "이메일 또는 비밀번호가 맞지 않습니다" : "로그인하지 못했습니다 (" + ex.message + ")";
+        });
+      });
+    }
+    var logoutBtn = $("logoutBtn");
+    if (logoutBtn) logoutBtn.addEventListener("click", logout);
+    if (!token()) showGate(true);
+    else {
+      var mine = myName();
+      if (sel){ sel.value = mine; sel.disabled = true; }   /* 발신자는 로그인 계정으로 고정 */
+      st.me = mine;
+      var whoEl = $("whoami"), whoText = $("whoamiText");
+      if (whoEl && whoText){ whoText.textContent = "로그인: " + mine; whoEl.hidden = false; }
     }
     if (bar){
       bar.addEventListener("click", function(e){
@@ -929,9 +1055,9 @@
     document.addEventListener("keydown", function(e){
       if (e.key === "Escape" && sheet && !sheet.hidden) openSheet(false);
     });
-    if (window.EventSource){
+    if (window.EventSource && token()){
       try {
-        st.es = new EventSource(DB);
+        st.es = new EventSource(dbUrl());
         st.es.addEventListener("message", function(){ refresh(); });
         st.es.addEventListener("open", function(){ setState("실시간 연결", false); });
         st.es.addEventListener("error", function(){ setState("재연결 중…", true); });
