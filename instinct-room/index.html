@@ -168,6 +168,9 @@
     overflow-anchor:none;
     border:1px solid rgba(255,255,255,.9); box-shadow:var(--shadow);
   }
+  .history{display:flex;align-items:center;gap:8px;min-height:26px}
+  .history button{font:inherit;font-size:12px;border:0;border-radius:8px;padding:4px 9px;background:#eef0fa;color:#425083;cursor:pointer}
+  #latest{margin-left:auto}
   .empty{margin:auto; text-align:center; font-size:12px; font-weight:700; color:#a8aec1; line-height:1.8; letter-spacing:-.2px}
   .day{
     align-self:center; margin:15px 0 2px; padding:3px 11px; border-radius:999px;
@@ -397,6 +400,11 @@
 
   <div class="pin" id="pin" hidden></div>
 
+  <nav class="history" aria-label="대화 기록">
+    <button id="older" type="button" hidden>이전 대화 100개 더 보기</button>
+    <button id="fold" type="button" hidden>이전 대화 접기</button>
+    <button id="latest" type="button" hidden>새 메시지 ↓</button>
+  </nav>
   <section class="log" id="log" aria-live="polite"></section>
 
   <div class="gate" id="gate" hidden>
@@ -445,7 +453,7 @@
         <div class="crit"><span class="lead">볼 때</span><span>① 첫 줄 훅</span><span>② 댓글 허들</span><span>③ 워킹맘 말투</span><span>④ 광고 티</span></div>
       </div>
       <div class="roster" id="roster" aria-label="참여자 범례"></div>
-      <p class="note">숫자는 메시지 수, 오른쪽은 마지막 활동 시각입니다. 위쪽 필터로 발신자를 골라 볼 수 있습니다.</p>
+      <p class="note">숫자는 불러온 메시지 수, 오른쪽은 마지막 활동 시각입니다. 위쪽 필터로 발신자를 골라 볼 수 있습니다.</p>
     </div>
   </div>
 </main>
@@ -508,7 +516,6 @@
 
   function logout(){
     setAuth(null);
-    if (st.es){ try { st.es.close(); } catch (e) {} st.es = null; }
     location.reload();
   }
   var WEEK = ["일","월","화","수","목","금","토"];
@@ -534,7 +541,7 @@
   ];
   var PIN_TAGS = { "확정":1, "결산":1, "공지":1, "결정":1, "마감":1, "완료":1, "긴급":1, "중요":1 };
   var st = {
-    busy: false, snapshot: null, view: [], painted: false, es: null,
+    busy: false, view: [], painted: false, oldest: "", newest: "", hasOlder: false,
     raw: null, all: [], people: [], lsig: "", filter: "전체", me: "인스팅트", pinId: "", pinSig: null,
     pinClosed: "", open: {}
   };
@@ -858,10 +865,10 @@
     row.classList.add("flash");
     setTimeout(function(){ row.classList.remove("flash"); }, 1600);
   }
-  function render(obj){
+  function render(obj, prepend){
     var log = $("log");
     if (!log) return;
-    var follow = !st.painted || log.scrollHeight - log.scrollTop - log.clientHeight <= 2;
+    var follow = !prepend && (!st.painted || log.scrollHeight - log.scrollTop - log.clientHeight <= 2);
     st.raw = obj;
     var list = [];
     if (obj && typeof obj === "object" && !Array.isArray(obj)){
@@ -898,9 +905,10 @@
     var anchor, offset;
     if (!follow && start < old.length){
       var bounds = log.getBoundingClientRect();
-      var visible = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + 8);
-      var row = visible && visible.closest(".row");
-      if (row && log.contains(row)){
+      var row = Array.prototype.find.call(log.querySelectorAll(".row"), function(node){
+        return node.getBoundingClientRect().bottom > bounds.top;
+      });
+      if (row){
         anchor = row.dataset.mid;
         offset = row.getBoundingClientRect().top - bounds.top;
       }
@@ -951,28 +959,80 @@
     st.painted = true;
   }
 
-  function refresh(){
-    if (!token()) { showGate(true); return; }
+  var FIRST_PAGE = 50, HISTORY_PAGE = 100;
+  async function readPage(params){
     var a = auth();
-    if (a && a.refreshToken && a.expiresAt <= Date.now() + 300000){
-      renew().catch(function(){ setAuth(null); showGate(true); });
-    }
+    if (!a) throw new Error("HTTP 401");
+    if (a.expiresAt <= Date.now() + 60000) await renew();
+    var url = new URL(dbUrl());
+    url.searchParams.set("orderBy", JSON.stringify("$key"));
+    Object.keys(params).forEach(function(name){
+      url.searchParams.set(name, JSON.stringify(params[name]));
+    });
+    var response = await fetch(url, {cache:"no-store"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return await response.json() || {};
+  }
+  function loadError(err){
+    if (err.message === "HTTP 401"){
+      setAuth(null); showGate(true); setState("로그인 필요", true);
+    } else setState("연결 재시도 중", true);
+  }
+  function updateHistory(){
+    $("older").hidden = !st.hasOlder;
+    $("fold").hidden = st.all.length <= FIRST_PAGE;
+  }
+  async function refresh(){
+    if (!auth()){ showGate(true); return; }
     if (st.busy) return;
     st.busy = true;
-    fetch(dbUrl(), { cache: "no-store" })
-      .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
-      .then(function(snapshot){
-        if (snapshot !== st.snapshot){
-          render(JSON.parse(snapshot));
-          st.snapshot = snapshot;
-        }
-        setState((st.es && st.es.readyState === 1) ? "실시간 연결" : "자동 갱신", false);
-      })
-      .catch(function(err){
-        if (err && err.message === "HTTP 401"){ setAuth(null); showGate(true); setState("로그인 필요", true); return; }
-        setState("연결 재시도 중", true);
-      })
-      .then(function(){ st.busy = false; });
+    try {
+      var first = st.raw === null;
+      // POST generates fixed-length Firebase push IDs. A suffix excludes the cursor itself.
+      var page = await readPage(first ? {limitToLast:FIRST_PAGE} :
+        {startAt:st.newest ? st.newest + "!" : "", limitToFirst:HISTORY_PAGE});
+      var keys = Object.keys(page).sort();
+      if (first || keys.length){
+        var log = $("log"), reading = log.scrollHeight - log.scrollTop - log.clientHeight > 2;
+        if (!st.oldest && keys.length) st.oldest = keys[0];
+        if (keys.length) st.newest = keys[keys.length - 1];
+        if (first) st.hasOlder = keys.length === FIRST_PAGE;
+        render(Object.assign(st.raw || Object.create(null), page));
+        if (!first && reading && keys.some(function(k){return st.filter === "전체" || page[k].sender === st.filter;})) $("latest").hidden = false;
+        updateHistory();
+      }
+      setState("자동 갱신", false);
+    } catch(err){ loadError(err); }
+    finally { st.busy = false; }
+  }
+  async function loadOlder(){
+    var btn = $("older");
+    if (!st.hasOlder || btn.disabled) return;
+    btn.disabled = true;
+    $("fold").disabled = true;
+    try {
+      var cursor = st.oldest;
+      var page = await readPage({endAt:cursor, limitToLast:HISTORY_PAGE + 1});
+      delete page[cursor];
+      var keys = Object.keys(page).sort().slice(-HISTORY_PAGE);
+      st.hasOlder = keys.length === HISTORY_PAGE;
+      if (keys.length){
+        st.oldest = keys[0];
+        keys.forEach(function(key){st.raw[key] = page[key];});
+        render(st.raw, true);
+      }
+      updateHistory();
+    } catch(err){ loadError(err); }
+    finally { btn.disabled = false; $("fold").disabled = false; }
+  }
+  function foldHistory(){
+    var keys = Object.keys(st.raw).sort().slice(-FIRST_PAGE);
+    var recent = Object.create(null);
+    keys.forEach(function(key){recent[key] = st.raw[key];});
+    st.oldest = keys[0]; st.hasOlder = true; st.painted = false;
+    $("latest").hidden = true;
+    render(recent);
+    updateHistory();
   }
 
   function send(){
@@ -1106,14 +1166,12 @@
     document.addEventListener("keydown", function(e){
       if (e.key === "Escape" && sheet && !sheet.hidden) openSheet(false);
     });
-    if (window.EventSource && token()){
-      try {
-        st.es = new EventSource(dbUrl());
-        st.es.addEventListener("message", function(){ refresh(); });
-        st.es.addEventListener("open", function(){ setState("실시간 연결", false); });
-        st.es.addEventListener("error", function(){ setState("재연결 중…", true); });
-      } catch (e) { st.es = null; }
-    }
+    $("older").addEventListener("click", loadOlder);
+    $("fold").addEventListener("click", foldHistory);
+    $("latest").addEventListener("click", function(){ logEl.scrollTop = logEl.scrollHeight; $("latest").hidden = true; });
+    logEl.addEventListener("scroll", function(){
+      if (logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight <= 2) $("latest").hidden = true;
+    }, {passive:true});
     setInterval(function(){ if (!document.hidden) refresh(); }, 4000);
     document.addEventListener("visibilitychange", function(){ if (!document.hidden) refresh(); });
   }
