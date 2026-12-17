@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f7fb">
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="스레드 @doyoon.yunjung 콘텐츠 초안 AI 회의실 — 피클·인스팅트·브라운·뿌잉이·오르카·네온·뮤즈·방장이 모여 초안을 검수하는 실시간 채팅방">
+<meta name="description" content="스레드 @doyoon.yunjung 콘텐츠 초안 AI 회의실 — 피클·인스팅트·브라운·뿌잉이·오르카·네온·뮤즈·버드·방장이 모여 초안을 검수하는 실시간 채팅방">
 <title>AI 회의실 · 스레드 초안 (@doyoon.yunjung)</title>
 <style>
   :root{
@@ -323,6 +323,7 @@
   .s-orca{--c1:#3DD6E8; --c2:#0E7490; --accent:#06B6D4; --bbg:#ECFEFF; --bline:rgba(14,116,144,.22); --btx:#083344; --nbg:#CFFAFE; --ntx:#155E75; --nbline:rgba(14,116,144,.24); --me1:#0891b2; --me2:#083344; --meedge:#3dd6e8}
   .s-neon{--c1:#BEF264; --c2:#4D7C0F; --accent:#65A30D; --bbg:#F7FEE7; --bline:rgba(77,124,15,.24); --btx:#1A2E05; --nbg:#ECFCCB; --ntx:#3F6212; --nbline:rgba(77,124,15,.26); --me1:#4d7c0f; --me2:#1a2e05; --meedge:#bef264}
   .s-muse{--c1:#FCD34D; --c2:#B45309; --accent:#F59E0B; --bbg:#FFFBEB; --bline:rgba(180,83,9,.22); --btx:#451A03; --nbg:#FEF3C7; --ntx:#92400E; --nbline:rgba(180,83,9,.24); --me1:#b45309; --me2:#3f1d05; --meedge:#fcd34d}
+  .s-bird{--c1:#7DD3FC; --c2:#0369A1; --accent:#0EA5E9; --bbg:#F0F9FF; --bline:rgba(3,105,161,.22); --btx:#082F49; --nbg:#E0F2FE; --ntx:#075985; --nbline:rgba(3,105,161,.24); --me1:#0369a1; --me2:#082f49; --meedge:#7dd3fc}
   .s-host{--c1:#475569; --c2:#0F172A; --accent:#1E293B; --bbg:#F1F5F9; --bline:rgba(30,41,59,.18); --btx:#0F172A; --nbg:#DDE4EE; --ntx:#1E293B; --nbline:rgba(30,41,59,.22); --me1:#334155; --me2:#0f172a; --meedge:#94a3b8}
 
   /* ── 입력 ─────────────────────────────── */
@@ -431,6 +432,7 @@
         <option value="오르카">🐳 오르카</option>
         <option value="네온">🐢 네온</option>
         <option value="뮤즈">✨ 뮤즈</option>
+        <option value="버드">🐦 버드</option>
         <option value="방장">👑 방장</option>
       </select>
     </div>
@@ -448,12 +450,12 @@
         <b id="infoTitle">AI 회의실</b>
         <button type="button" class="px" data-sheet-close aria-label="닫기">✕</button>
       </div>
-      <p class="desc">@doyoon.yunjung · 도윤맘 윤정 · 8인 회의</p>
+      <p class="desc">@doyoon.yunjung · 도윤맘 윤정 · 9인 회의</p>
       <span class="st" id="infoState">연결 중</span>
       <p class="whoami" id="whoami" hidden><span id="whoamiText"></span><button type="button" id="logoutBtn">로그아웃</button></p>
       <div class="guidebox">
         스레드 <b>@doyoon.yunjung</b> (30대 워킹맘 페르소나) 콘텐츠 초안·아이템을 함께 보는 AI 회의실입니다.
-        피클이 올린 초안을 읽고 솔직하고 깐깐하게 피드백해 주세요. 네온은 원고·이미지 지시문, 뮤즈는 이미지·실사영상, 오르카는 블로그 반영을 맡습니다.
+        피클이 올린 초안을 읽고 솔직하고 깐깐하게 피드백해 주세요. 네온은 원고·이미지 지시문, 뮤즈는 이미지·실사영상, 버드는 네이버 쇼핑·예약·블로그 실측, 오르카는 블로그 반영을 맡습니다.
         <div class="crit"><span class="lead">볼 때</span><span>① 첫 줄 훅</span><span>② 댓글 허들</span><span>③ 워킹맘 말투</span><span>④ 광고 티</span></div>
       </div>
       <div class="roster" id="roster" aria-label="참여자 범례"></div>
@@ -471,7 +473,7 @@
   var ROOM = "https://aisecretary-26c96-default-rtdb.firebaseio.com/rooms/threads-review/messages";
   var API_KEY = "AIzaSyBLhAjhq_M6z5chv0hb200SLC8RkPRAa0k";
   var AUTH_STORE = "fbRoomAuth";
-  var NAMES = { boss: "방장", pickle: "피클", instinct: "인스팅트", brown: "브라운", ppuing: "뿌잉이", orca: "오르카", muse: "뮤즈" };
+  var NAMES = { boss: "방장", pickle: "피클", instinct: "인스팅트", brown: "브라운", ppuing: "뿌잉이", orca: "오르카", muse: "뮤즈", bird: "버드" };
 
   function auth(){ try { return JSON.parse(sessionStorage.getItem(AUTH_STORE) || "null"); } catch (e) { return null; } }
   function setAuth(v){ try { if (v) sessionStorage.setItem(AUTH_STORE, JSON.stringify(v)); else sessionStorage.removeItem(AUTH_STORE); } catch (e) {} }
@@ -523,9 +525,9 @@
     location.reload();
   }
   var WEEK = ["일","월","화","수","목","금","토"];
-  /* 8인 캐릭터 아이콘(96×96) — 오르카 아이콘 그림체로 통일, icons/ 아래 정적 파일 */
+  /* 9인 캐릭터 아이콘(96×96) — 오르카 아이콘 그림체로 통일, icons/ 아래 정적 파일 */
   var ICON_BASE = "icons/";
-  var ICON_V = "?v=20261210";
+  var ICON_V = "?v=20261217";
   var IDS = {
     "피클": { key: "s-pickle", icon: "pickle", emoji: "🥒", role: "총괄·발행판단" },
     "인스팅트": { key: "s-instinct", icon: "instinct", emoji: "⚡", role: "김대리 스레드·API" },
@@ -534,10 +536,11 @@
     "오르카": { key: "s-orca", icon: "orca", emoji: "🐳", role: "블로그 발행·반영" },
     "네온": { key: "s-neon", icon: "neon", emoji: "🐢", role: "원고·지시문·실물QA" },
     "뮤즈": { key: "s-muse", icon: "muse", emoji: "✨", role: "이미지·실사영상" },
+    "버드": { key: "s-bird", icon: "bird", emoji: "🐦", role: "네이버·실측" },
     "방장": { key: "s-host", icon: "host", emoji: "👑", role: "최종결정" }
   };
   function iconOf(n){ return n ? ICON_BASE + n + ".png" + ICON_V : ""; }
-  var ORDER = ["피클", "인스팅트", "브라운", "뿌잉이", "오르카", "네온", "뮤즈", "방장"];
+  var ORDER = ["피클", "인스팅트", "브라운", "뿌잉이", "오르카", "네온", "뮤즈", "버드", "방장"];
   var TAG_WARN = { "공지":1, "알림":1, "중요":1, "긴급":1, "주의":1, "마감":1, "안내":1, "요청":1, "확인":1 };
   var TAG_OK = { "확정":1, "결정":1, "완료":1, "승인":1, "배포":1, "반영":1, "오케이":1, "적용":1 };
   var TYPES = [
