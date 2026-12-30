@@ -219,7 +219,7 @@
     min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     font-size:11.5px; font-weight:600; letter-spacing:-.2px; color:var(--muted);
   }
-  .row .tp{flex:0 0 auto; font-size:11.5px; font-weight:700; letter-spacing:-.2px; color:#3f51c9}
+  .row .tp{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:700; letter-spacing:-.2px; color:#3f51c9}
   .row .tm{flex:0 0 auto; font-size:12px; font-weight:600; letter-spacing:-.1px; color:var(--muted); font-variant-numeric:tabular-nums}
   .row .tm.side{align-self:flex-end; margin-bottom:3px}
   .row .bwrap{display:flex; align-items:flex-end; gap:5px; min-width:0}
@@ -352,12 +352,13 @@
     -webkit-appearance:none; appearance:none; padding-right:28px;
   }
   select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(74,99,231,.14)}
-  select:disabled{flex:0 1 auto; padding:0; border:0; background:none; color:var(--ink); font-size:13px; opacity:1}
+  select:disabled{flex:0 0 auto; padding:0; border:0; background:none; color:var(--ink); font-size:13px; opacity:1}
   .topicsel{
     flex:0 1 auto; min-width:0; max-width:150px; height:32px; margin-left:auto; padding:0 24px 0 11px; border-radius:999px;
     font-size:12.5px; font-weight:700; cursor:pointer;
     background:#f6f7fc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23646b80' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center;
   }
+  @media (pointer:coarse){ .topicsel{font-size:16px} }   /* iOS 자동 확대 방지 */
   .atbtn{
     flex:0 0 auto; min-height:32px; padding:0 12px; border-radius:999px; cursor:pointer;
     font-family:inherit; font-size:12.5px; font-weight:700; letter-spacing:-.2px; color:#3f51c9; background:#eef1ff; border:1px solid #dfe4ff;
@@ -387,6 +388,7 @@
   .send:disabled{opacity:.55; cursor:default}
   .hint{margin:7px 2px 0; font-size:12px; font-weight:500; color:var(--muted); letter-spacing:-.2px; text-align:right}
 
+  @media (max-width:359px){ .sendrow label{display:none} }
   .hint.err{color:#b3261e; font-weight:700}
   .hint:empty{display:none}
   :focus-visible{outline:2px solid #4356d6; outline-offset:2px}
@@ -576,15 +578,15 @@
   var DRAFT_STORE = "roomDraft";
   function saveDraft(text){
     try {
-      if (text) sessionStorage.setItem(DRAFT_STORE, JSON.stringify({ name: st.me, text: text }));
+      if (text) sessionStorage.setItem(DRAFT_STORE, JSON.stringify({ name: st.me, text: text, topic: st.topicPicked ? $("topic").value : null }));
       else sessionStorage.removeItem(DRAFT_STORE);
     } catch (e) {}
   }
   function loadDraft(){
     try {
       var d = JSON.parse(sessionStorage.getItem(DRAFT_STORE) || "null");
-      return d && d.name === st.me ? String(d.text || "") : "";
-    } catch (e) { return ""; }
+      return d && d.name === st.me ? d : {};
+    } catch (e) { return {}; }
   }
 
   function logout(){
@@ -619,7 +621,7 @@
   var PIN_TAGS = { "확정":1, "결산":1, "공지":1, "결정":1, "마감":1, "완료":1, "긴급":1, "중요":1 };
   var st = {
     busy: false, view: [], painted: false, oldest: "", newest: "", hasOlder: false,
-    raw: null, all: [], people: [], lsig: "", filter: "", topics: TOPICS.slice(), me: "인스팅트", pinId: "", pinSig: null,
+    raw: null, all: [], people: [], lsig: "", filter: "", topicPicked: false, topics: TOPICS.slice(), me: "인스팅트", pinId: "", pinSig: null,
     pinClosed: "", open: {}, unread: [], atBottom: true, sentId: ""
   };
 
@@ -701,9 +703,11 @@
   }
   /* '@방장'·'@대표'는 모두 소유자 호출. 입력은 이스케이프된 문자열 */
   var MENTION_RE = new RegExp("@(" + ORDER.concat(OWNER_WIRE).sort(function(a, b){ return b.length - a.length; }).join("|") + "|모두|all(?![A-Za-z0-9_]))", "gi");
+  /* 이메일 주소의 @는 호출이 아님 */
+  function isMail(before){ return /[A-Za-z0-9][A-Za-z0-9._%+\-]*$/.test(before.slice(-64)); }
   function markMentions(s){
     return s.replace(MENTION_RE, function(hit, name, at, all){
-      if (at && /[A-Za-z0-9._%+\-]/.test(all.charAt(at - 1))) return hit;
+      if (isMail(all.slice(0, at))) return hit;
       var who = canon(name), id = IDS[who];
       if (!id) return '<span class="mt s-host to-me">' + hit + "</span>";   /* @all·@모두 */
       return '<span class="mt ' + id.key + (who === st.me ? " to-me" : "") + '">' + hit + "</span>";
@@ -976,6 +980,9 @@
     if ($("curday").textContent !== day) $("curday").textContent = day;
   }
   /* 글쓰기 주제: 주제 필터로 보는 중이면 그 주제가 기본값 */
+  function setFilter(v){ st.filter = v; syncTopic(); }
+  /* 직접 고른 주제는 필터를 바꿔도 유지 */
+  function syncTopic(){ if (!st.topicPicked) $("topic").value = filterTopic(); }
   function filterTopic(){
     var t = st.filter.indexOf("t:") === 0 ? st.filter.slice(2) : "";
     return t === NO_TOPIC ? "" : t;
@@ -996,7 +1003,7 @@
     function find(){ return log.querySelector('[data-mid="' + id + '"]'); }
     var row = find();
     if (!row){
-      st.filter = ""; st.painted = false; st.lsig = "";
+      setFilter(""); st.painted = false; st.lsig = "";
       if (st.raw) render(st.raw);
       row = find();
     }
@@ -1022,13 +1029,12 @@
     if (st.filter === "s:" + m.sender || st.filter === "t:" + (m.topic || NO_TOPIC)) return true;
     return isNotice(m) || body(m.text).callsMe;   /* 공지와 나를 부른 글은 항상 노출 */
   }
-  /* 공지: 머리 태그 또는 첫 줄 제목에 '공지'가 있는 글 */
+  /* 공지: 머리 태그에 '공지'가 있거나, 첫 줄이 '공지:'로 시작하거나 '공지'뿐인 글 */
   function isNotice(m){
     if (m.topic === "공지") return true;
     var head = m.text.match(/^\s*\[([^\[\]\n]{1,60})\]/);
     if (head && /공지/.test(head[1])) return true;
-    var line = m.text.trim().split("\n")[0].trim();
-    return line.length <= 48 && !/[.!?…]$/.test(line) && /^[^가-힣A-Za-z0-9@]*((긴급|전체|중요)\s*)?공지(사항)?(\s|:|$)/.test(line);
+    return /^[^가-힣A-Za-z0-9@]*((긴급|전체|중요)\s*)?공지(사항)?\s*([:：]|$)/.test(m.text.trim().split("\n")[0].trim());
   }
   function render(obj, prepend){
     var log = $("log");
@@ -1049,11 +1055,11 @@
     st.all = list;
     st.topics = TOPICS.slice();
     list.forEach(function(m){ if (m.topic && st.topics.indexOf(m.topic) < 0) st.topics.push(m.topic); });
-    if (st.filter.indexOf("t:") === 0 && st.filter !== "t:" + NO_TOPIC && st.topics.indexOf(st.filter.slice(2)) < 0) st.filter = "";
+    if (st.filter.indexOf("t:") === 0 && st.filter !== "t:" + NO_TOPIC && st.topics.indexOf(st.filter.slice(2)) < 0) setFilter("");
     paintPeople(peopleOf(list));
     paintPin(list);
 
-    if (st.filter.indexOf("s:") === 0 && !st.people.some(function(p){ return st.filter === "s:" + p.name; })) st.filter = "";
+    if (st.filter.indexOf("s:") === 0 && !st.people.some(function(p){ return st.filter === "s:" + p.name; })) setFilter("");
     paintTopics();
 
     var view = list.filter(inView);
@@ -1150,6 +1156,13 @@
     if (stick) toBottom();
     updateJump();
   }
+  /* 내가 보낸 글이 화면에 들어오면 맨 아래로 이동 */
+  function settleSent(){
+    if (!st.sentId || !st.raw || !st.raw[st.sentId]) return;
+    if (!inView(toMessage(st.sentId, st.raw[st.sentId]))){ setFilter(""); st.painted = false; render(st.raw); }
+    st.sentId = "";
+    toBottom();
+  }
   async function refresh(){
     if (!auth()){ showGate(true); return; }
     if (st.busy) return;
@@ -1170,12 +1183,7 @@
           if (k !== st.sentId && inView(toMessage(k, page[k]))) st.unread.push(k);
         });
         updateHistory();
-        if (st.sentId && keys.indexOf(st.sentId) >= 0){
-          /* 보낸 글이 현재 필터에 걸리면 전체 보기로 전환 */
-          if (!inView(toMessage(st.sentId, page[st.sentId]))){ st.filter = ""; st.painted = false; render(st.raw); }
-          st.sentId = "";
-          toBottom();
-        }
+        settleSent();
       }
       setState("자동 갱신", false);
     } catch(err){ loadError(err); }
@@ -1227,11 +1235,20 @@
   /* 호출 대상 선택: '@' 입력 또는 [@ 호출] 버튼 */
   function mentionQuery(){
     var input = $("text"), before = input.value.slice(0, input.selectionStart);
-    var m = before.match(/(?:^|[^A-Za-z0-9._%+\-])@([가-힣ㄱ-ㅎㅏ-ㅣ]*)$/);
-    return m ? { start: before.length - m[1].length - 1, q: m[1] } : null;
+    var m = before.match(/@([가-힣ㄱ-ㅎㅏ-ㅣ]*)$/);
+    return m && !isMail(before.slice(0, m.index)) ? { start: before.length - m[1].length - 1, q: m[1] } : null;
+  }
+  /* 한글 조합 중인 글자('ㅇ', '올' → 오르카)도 앞부분 일치로 판정 */
+  var CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JONG = "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+  function choOf(ch){ var i = CHO.indexOf(ch); return i < 0 ? ch : String.fromCharCode(0x1100 + i); }
+  function startsLike(name, q){
+    var full = name.normalize("NFD"), part = q.replace(/[ㄱ-ㅎ]/g, choOf).normalize("NFD");
+    if (full.indexOf(part) === 0) return true;
+    var moved = part.replace(/[\u11A8-\u11C2]$/, function(c){ return choOf(JONG.charAt(c.charCodeAt(0) - 0x11A8)); });
+    return full.indexOf(moved) === 0;
   }
   function openMentions(q){
-    var names = ORDER.filter(function(n){ return n !== st.me && n.indexOf(q) === 0 && n !== q; });
+    var names = ORDER.filter(function(n){ return n !== st.me && n !== q && startsLike(n, q); });
     if (!names.length){ closeMentions(); return; }
     $("mentionBar").innerHTML = names.map(function(n){
       return '<button type="button" class="chip" data-name="' + n + '"><img class="ic" src="' + iconOf(IDS[n].icon) + '" alt="">' + n + "</button>";
@@ -1245,6 +1262,7 @@
   }
   function insertMention(name){
     var input = $("text"), hit = mentionQuery();
+    if (hit && !startsLike(name, hit.q)) hit = null;   /* 이미 완성한 호출은 지우지 않고 뒤에 추가 */
     var from = hit ? hit.start : input.selectionStart, to = input.selectionEnd;
     var lead = from && !/\s/.test(input.value.charAt(from - 1)) ? " " : "";
     input.focus();
@@ -1280,8 +1298,9 @@
       })
       .then(function(saved){
         st.sentId = (saved && saved.name) || "";
+        settleSent();   /* 자동 갱신이 응답보다 먼저 받아 온 경우 */
         if (input.value.replace(/^\s+|\s+$/g, "") === text) input.value = "";
-        $("topic").value = filterTopic();
+        st.topicPicked = false; syncTopic();
         saveDraft(input.value); fitInput(); setHint(""); closeMentions(); refresh();
       })
       .catch(function(err){
@@ -1345,12 +1364,20 @@
       st.me = mine;
       var whoEl = $("whoami"), whoText = $("whoamiText");
       if (whoEl && whoText){ whoText.textContent = "로그인: " + mine; whoEl.hidden = false; }
-      if (input){ input.value = loadDraft(); fitInput(); }
+      if (input){
+        var draft = loadDraft();
+        input.value = String(draft.text || "");
+        paintTopics();
+        if (typeof draft.topic === "string"){ $("topic").value = draft.topic; st.topicPicked = $("topic").value === draft.topic; }
+        if (!st.topicPicked) $("topic").value = "";
+        fitInput();
+      }
     }
     $("mentionBtn").addEventListener("click", function(){
       if ($("mentionBar").hidden) openMentions(""); else closeMentions();
     });
     paintTopics();
+    $("topic").addEventListener("change", function(){ st.topicPicked = true; saveDraft(input.value); });
     /* 이름을 눌러도 입력창 포커스와 모바일 키보드 유지 */
     [$("mentionBtn"), $("mentionBar")].forEach(function(el){
       el.addEventListener("mousedown", function(e){ e.preventDefault(); });
@@ -1365,8 +1392,7 @@
         while (el && el !== bar && !el.hasAttribute("data-filter")) el = el.parentNode;
         if (!el || el === bar) return;
         var want = el.getAttribute("data-filter");
-        st.filter = want === st.filter ? "" : want;
-        $("topic").value = filterTopic();
+        setFilter(want === st.filter ? "" : want);
         st.painted = false;
         st.lsig = "";
         st.unread = [];
